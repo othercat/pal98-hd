@@ -295,8 +295,6 @@ jobs:
           - xcodebuild -project Pal_SDL12.xcodeproj -configuration Release
           - hdiutil create -srcfolder build/Release/Pal.app -volname "SDLPal-SDL1" ../deploy/sdlpal-sdl1-macos.dmg
           - cd ..
-        after_success:
-          - HOMEBREW_NO_AUTO_UPDATE=1 brew install python3
 
       - os: linux
         language: node_js
@@ -331,6 +329,12 @@ before_deploy:
   - REV=$(git rev-list --count HEAD)
   - COMMIT=$(git rev-parse --short HEAD)
   - VERSION=v$DATE-r$REV-g$COMMIT
+  - |
+    if [ "$TARGET" = macOS-SDL1 ]; then
+      # The SDL 1.2 deployment job needs a runner-provided Python 3.
+      python3 -m venv "$TRAVIS_BUILD_DIR/.cloudsmith" || exit 1
+      . "$TRAVIS_BUILD_DIR/.cloudsmith/bin/activate"
+    fi
   - $PIP install cloudsmith-cli
   - git config --global user.email "sdlpal@sdlpal.com"
   - git config --global user.name "SDLPAL"
