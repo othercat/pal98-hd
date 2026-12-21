@@ -1,0 +1,7 @@
+#!/bin/sh
+# scripts/gengitrev uses just this GNU date form on Darwin.
+set -eu
+[ "$#" = 3 ] && [ "$1" = -d ] || exit 64
+case "$2" in @?*) epoch=${2#@} ;; *) exit 64 ;; esac
+case "$epoch" in *[!0-9]*) exit 64 ;; esac
+case "$3" in '+%F'|'+%F %T') exec /bin/date -r "$epoch" "$3" ;; *) exit 64 ;; esac

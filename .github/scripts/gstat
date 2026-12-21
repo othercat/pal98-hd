@@ -1,0 +1,5 @@
+#!/bin/sh
+# Modification time for the last-resort revision fallback in scripts/gengitrev.
+set -eu
+[ "$#" = 3 ] && [ "$1" = -c ] && [ "$2" = %Y ] || exit 64
+exec /usr/bin/stat -f %m "$3"

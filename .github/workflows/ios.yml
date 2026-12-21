@@ -16,28 +16,46 @@ jobs:
       run: |
         sed -i.bak 's#\.\./#https://github.com/sdlpal/#g' .gitmodules
         git submodule init && git submodule update
-    - name: Install Dependencies
+    - name: Set up Ruby for CocoaPods
+      uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
+      with:
+        ruby-version: '3.4'
+    - name: Install CocoaPods for this job
       run: |
-        brew install coreutils
-        pipx install cloudsmith-cli
+        export GEM_HOME="$RUNNER_TEMP/pods-gems"
+        export GEM_PATH="$GEM_HOME"
+        gem install --no-document --norc cocoapods -v 1.17.0
     - name: make
       run: |
+        # Xcode also invokes the pinned revision script in its build phases.
+        export PATH="$GITHUB_WORKSPACE/.github/scripts:$PATH"
         bash scripts/gengitrev
         cd ios/SDLPal
-        pod install
-        xcodebuild -workspace SDLPal.xcworkspace -scheme SDLPal ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO -configuration Release CONFIGURATION_BUILD_DIR=/tmp/sdlpal-build
+        export GEM_HOME="$RUNNER_TEMP/pods-gems"
+        export GEM_PATH="$GEM_HOME"
+        "$GEM_HOME/bin/pod" install
+        xcodebuild PATH="$PATH" -workspace SDLPal.xcworkspace -scheme SDLPal ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO -configuration Release CONFIGURATION_BUILD_DIR=/tmp/sdlpal-build
         mkdir -p Payload
         mv /tmp/sdlpal-build/SDLPal.app Payload
         mkdir ../../deploy
         zip ../../deploy/sdlpal-unsigned.ipa -r Payload
         cd ../..
+    - name: Set up Python for deployment
+      if: github.repository == 'sdlpal/sdlpal' && github.event_name != 'pull_request'
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      with:
+        python-version: '3.12'
+    - name: Install Cloudsmith CLI for this job
+      if: github.repository == 'sdlpal/sdlpal' && github.event_name != 'pull_request'
+      run: |
+        python -m venv "$RUNNER_TEMP/cloudsmith"
+        "$RUNNER_TEMP/cloudsmith/bin/python" -m pip install --disable-pip-version-check cloudsmith-cli==1.32.3
     - name: deploy
       env:
         CLOUDSMITH_API_KEY: ${{secrets.CLOUDSMITH_API_KEY}}
       if: github.repository == 'sdlpal/sdlpal' && github.event_name != 'pull_request'
       run: |
-        pipx ensurepath
-        cloudsmith push raw sdlpal/sdlpal \
+        "$RUNNER_TEMP/cloudsmith/bin/cloudsmith" push raw sdlpal/sdlpal \
           --version `awk -F\" '{print $2;}' generated.h` --name iOS \
           --republish deploy/*.ipa --tags "branch/`echo $GITHUB_REF | sed s#refs/heads/##`"
     - uses: actions/upload-artifact@v4
