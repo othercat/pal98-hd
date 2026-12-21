@@ -60,7 +60,8 @@ SDLPAL currently supports the following platforms:
   * **Mobile:** Android, iOS, and Windows Phone/Mobile.
   * **Consoles:** 3DS, Wii, PSP, and others (some may not be actively maintained).
 
-For build environment inspiration, you can review our [CI scripts](https://www.google.com/search?q=.travis.yml).
+See the [GitHub Actions workflows](../.github/workflows) for CI build entry points.
+The [historical Travis configuration](legacy/.travis.yml.disabled-20261221-131156) records older jobs, including macOS SDL 1.2, Wii, and 3DS.
 
 ### General Build Steps
 
@@ -90,7 +91,9 @@ Run `cd unix && make`. Ensure SDL 2.0 development files are installed. The execu
 
 ### macOS
 
-Open `Pal.xcodeproj` with Xcode and build. Ensure the SDL framework is installed in `/Library/Frameworks`.
+Open `macos/Pal.xcodeproj` in Xcode for the current macOS build. The [macOS workflow](../.github/workflows/macos.yml) records its build steps.
+
+`macos/Pal_SDL12.xcodeproj` is a separate legacy target that requires SDL 1.2 as `SDL.framework`. Its former CI job used SDL 1.2.15 and the Travis Xcode 9.2 image.
 
 ### iOS
 
